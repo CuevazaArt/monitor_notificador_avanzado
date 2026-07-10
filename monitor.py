@@ -5,18 +5,20 @@ import re
 import asyncio
 import aiohttp
 from datetime import datetime
-from dotenv import load_dotenv
 from database import Database
+import vault
 
-# Cargar variables de entorno
-load_dotenv()
+# Credenciales y config: solo desde vault cifrado (o .env temporal si está unlocked)
+vault.apply_credentials(override=True)
 
 POLLING_INTERVAL = int(os.getenv("POLLING_INTERVAL", 5))
-DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+DISCORD_WEBHOOK_URL = vault.get_secret("DISCORD_WEBHOOK_URL")
+TELEGRAM_BOT_TOKEN = vault.get_secret("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = vault.get_secret("TELEGRAM_CHAT_ID")
 HEARTBEAT_INTERVAL_HOURS = float(os.getenv("HEARTBEAT_INTERVAL_HOURS", 12))
 SIMULATED_BUDGET = float(os.getenv("SIMULATED_BUDGET", 1000.0))
+BINANCE_API_KEY = vault.get_secret("BINANCE_API_KEY")
+BINANCE_API_SECRET = vault.get_secret("BINANCE_API_SECRET")
 
 # APIs de Anuncios
 BINANCE_API = "https://www.binance.com/bapi/composite/v1/public/cms/article/list/query"
@@ -173,9 +175,9 @@ class OKXSource(BaseSource):
 class DecisionEngine:
     def __init__(self, db):
         self.db = db
-        self.dune_key = os.getenv("DUNE_API_KEY")
-        self.cq_key = os.getenv("CRYPTOQUANT_API_KEY")
-        self.moralis_key = os.getenv("MORALIS_API_KEY")
+        self.dune_key = vault.get_secret("DUNE_API_KEY")
+        self.cq_key = vault.get_secret("CRYPTOQUANT_API_KEY")
+        self.moralis_key = vault.get_secret("MORALIS_API_KEY")
 
     async def evaluate_token(self, session: aiohttp.ClientSession, ticker, contract_address):
         results = {
@@ -231,7 +233,7 @@ class DecisionEngine:
         res = {"status": "APPROVED", "warnings": [], "metrics": {}}
         
         # Si no hay key, simulamos un flujo normal (o con variables aleatorias para demostración)
-        if not self.cq_key or self.cq_key == "YOUR_KEY":
+        if not self.cq_key:
             import random
             inflow_mean = random.choice([0.4, 0.8, 1.6, 2.7])
             res["metrics"]["CQ Whale Inflow Mean"] = inflow_mean
@@ -268,7 +270,7 @@ class DecisionEngine:
     async def _validate_dune(self, session: aiohttp.ClientSession, contract_address):
         res = {"status": "APPROVED", "warnings": [], "metrics": {}}
         
-        if not self.dune_key or self.dune_key == "YOUR_KEY":
+        if not self.dune_key:
             import random
             holders = random.choice([450, 1200, 3500])
             whale_conc = random.choice([35.5, 68.0, 82.5, 96.0])
@@ -315,7 +317,7 @@ class DecisionEngine:
     async def _validate_moralis(self, session: aiohttp.ClientSession, ticker, contract_address):
         res = {"status": "APPROVED", "warnings": [], "metrics": {}}
         
-        if not self.moralis_key or self.moralis_key == "YOUR_KEY":
+        if not self.moralis_key:
             import random
             tax_rate = random.choice([0.0, 1.5, 4.5, 12.0])
             res["metrics"]["Moralis Sell Tax %"] = tax_rate

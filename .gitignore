@@ -3,13 +3,18 @@ venv/
 .venv/
 env/
 
-# Archivos de configuración locales
+# Archivos de configuración locales / secretos
 .env
+.vault/
+*.enc
 monitor.db
 monitor.log
 system.log
 alerts.log
 errors.log
+
+# Reportes generados localmente
+reports/
 
 # Python caché
 __pycache__/
