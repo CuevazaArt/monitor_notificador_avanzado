@@ -1,3 +1,5 @@
+> Avisa. Lee paginas publicas de anuncios y manda un mensaje a Discord o Telegram. No abre ordenes. El apartado que menciona CCXT es una idea no implementada.
+
 # Monitor de Listados y Deslistados de Criptomonedas (CEXs)
 
 Este proyecto es una herramienta de monitoreo automatizado de baja latencia diseñada para rastrear de manera oportuna los anuncios oficiales de listados y deslistados de tokens en exchanges de criptomonedas líderes a nivel mundial (Binance, Bybit y OKX). Su objetivo es alertar a través de Discord y Telegram en tiempo real para capitalizar oportunidades de arbitraje, entradas y salidas de posiciones antes de que el mercado minorista absorba la información.
