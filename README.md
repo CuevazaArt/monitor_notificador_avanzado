@@ -1,12 +1,84 @@
+# Crypto Listing and Delisting Monitor (CEXs)
+
+> Monitors public exchange announcement pages for new listings and delistings and sends Discord or Telegram alerts. Read-only: it never places orders.
+
+🇪🇸 **Resumen:** herramienta de monitoreo que rastrea los anuncios oficiales de listados y deslistados de tokens en Binance, Bybit y OKX, y envía alertas por Discord y Telegram. Solo lectura: no abre órdenes.
+
+[![Tests](https://github.com/CuevazaArt/monitor_notificador_avanzado/actions/workflows/python-tests.yml/badge.svg)](https://github.com/CuevazaArt/monitor_notificador_avanzado/actions/workflows/python-tests.yml)
+
+## What it does
+
+- Polls public announcement sources on a loop: the Binance announcements backend (new listings category), Bybit announcements (English and Spanish) and the OKX support feed.
+- Records alerts in a local SQLite database (`monitor.db` by default), which is also used to avoid repeating alerts for the same announcement.
+- Classifies new articles by title keywords such as *"will list"*, *"delisting"*, *"lists"*, *"listará"* and *"deslistará"*, then sends a formatted alert.
+- Sends alerts through Discord webhooks and the Telegram Bot API.
+- Writes separate log files: `system.log`, `alerts.log` and `errors.log`.
+- Sends a periodic status report (heartbeat) to Telegram, every 12 hours by default.
+
+Why it matters: a new listing on a large centralized exchange is often followed by a sharp price move on venues where the token already trades, and a delisting announcement can sink a token's price. Spotting these announcements quickly removes the need for manual monitoring.
+
+## Project status
+
+The monitor is read-only with respect to exchanges: it never places orders. Besides monitoring and alerts, the code includes a **simulated** clearing house (paper trades recorded in SQLite), on-chain checks and helper modules (`database.py`, `vault.py`, `manage_vault.py`, `token_monograph.py`) that are not covered in detail here. The CCXT-based automated trading mentioned near the end of the Spanish documentation is an idea that is **not implemented**.
+
+## Tech stack
+
+Python 3.8+ · `requests` · `aiohttp` · `python-dotenv` · SQLite · Discord webhooks · Telegram Bot API · GitHub Actions (unit tests with `unittest`).
+
+## Quick start
+
+```bash
+git clone https://github.com/CuevazaArt/monitor_notificador_avanzado.git
+cd monitor_notificador_avanzado
+
+python -m venv venv
+.\venv\Scripts\activate        # Windows
+# source venv/bin/activate     # Linux/macOS
+
+pip install -r requirements.txt
+cp .env.example .env            # then edit .env
+python monitor.py
+```
+
+Main settings in `.env`:
+
+| Variable | Purpose |
+| --- | --- |
+| `POLLING_INTERVAL` | Seconds between checks (5 to 10 recommended) |
+| `DB_PATH` | Optional path to the local SQLite database (default `monitor.db`) |
+| `HEARTBEAT_INTERVAL_HOURS` | Hours between Telegram status reports (default 12) |
+| `DISCORD_WEBHOOK_URL` | Discord webhook for listing alerts (optional) |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram bot token and destination chat (optional) |
+
+Never commit `.env`; it is ignored by git.
+
+Run the tests:
+
+```bash
+python -m unittest test_monitor.py
+```
+
+## Notes
+
+- Exchanges rate-limit aggressive polling. Keep `POLLING_INTERVAL` at 3 seconds or more unless you use other measures.
+- For lower latency, the monitor can run on a server close to the exchanges' infrastructure.
+
+---
+
+## Documentación en español
+
+<details>
+<summary>Versión original en español</summary>
+
 > Avisa. Lee paginas publicas de anuncios y manda un mensaje a Discord o Telegram. No abre ordenes. El apartado que menciona CCXT es una idea no implementada.
 
-# Monitor de Listados y Deslistados de Criptomonedas (CEXs)
+## Monitor de Listados y Deslistados de Criptomonedas (CEXs)
 
 Este proyecto es una herramienta de monitoreo automatizado de baja latencia diseñada para rastrear de manera oportuna los anuncios oficiales de listados y deslistados de tokens en exchanges de criptomonedas líderes a nivel mundial (Binance, Bybit y OKX). Su objetivo es alertar a través de Discord y Telegram en tiempo real para capitalizar oportunidades de arbitraje, entradas y salidas de posiciones antes de que el mercado minorista absorba la información.
 
 ---
 
-## 1. Justificación del Proyecto
+### 1. Justificación del Proyecto
 
 En el trading y la inversión bursátil de activos digitales, la velocidad de información es el factor determinante del rendimiento. Cuando un gran exchange centralizado (CEX) anuncia la incorporación de un nuevo token a sus mercados, ocurre el fenómeno conocido como **"Listing Effect"** (Efecto Listado):
 1.  **Pico de volatilidad alcista instantáneo:** En exchanges secundarios o plataformas de finanzas descentralizadas (DEXs) donde el token ya se comercializaba, el precio suele subir verticalmente en segundos.
@@ -16,7 +88,7 @@ Esta herramienta elimina la necesidad de monitoreo manual y reduce la latencia d
 
 ---
 
-## 2. Alcance e Integración
+### 2. Alcance e Integración
 
 *   **Fuentes de Monitoreo Directo:**
     *   **Binance Support API:** Consulta del backend de anuncios oficial (Categoría: Nuevos Listados).
@@ -28,7 +100,7 @@ Esta herramienta elimina la necesidad de monitoreo manual y reduce la latencia d
 
 ---
 
-## 3. Lógica del Algoritmo (Cómo Funciona)
+### 3. Lógica del Algoritmo (Cómo Funciona)
 
 ```mermaid
 graph TD
@@ -50,13 +122,13 @@ El script `monitor.py` funciona bajo un esquema de **bucle persistente de consul
 
 ---
 
-## 4. Instalación y Uso
+### 4. Instalación y Uso
 
-### Requisitos Previos
+#### Requisitos Previos
 *   Python 3.8 o superior instalado.
 *   Conexión a internet.
 
-### 1. Clonar el repositorio e instalar dependencias
+#### 1. Clonar el repositorio e instalar dependencias
 Si acabas de clonar este repositorio:
 ```bash
 # Crear entorno virtual
@@ -72,7 +144,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configuración de Variables de Entorno
+#### 2. Configuración de Variables de Entorno
 Copia el archivo de ejemplo `.env.example` y nómbralo `.env`:
 ```bash
 cp .env.example .env
@@ -83,7 +155,7 @@ Abre el archivo `.env` en un editor de texto y rellena tus tokens y webhooks de 
 *   `TELEGRAM_BOT_TOKEN`: El token secreto proporcionado por `@BotFather`.
 *   `TELEGRAM_CHAT_ID`: Tu ID de chat de Telegram o el ID del grupo donde el bot es administrador.
 
-### 3. Ejecutar el Monitor
+#### 3. Ejecutar el Monitor
 ```bash
 python monitor.py
 ```
@@ -91,7 +163,7 @@ El script comenzará a ejecutarse en segundo plano e imprimirá los registros de
 
 ---
 
-## 5. Recomendaciones de Implementación y Producción
+### 5. Recomendaciones de Implementación y Producción
 
 1.  **Evitar el Bloqueo de IPs (Rate Limits):** 
     Los servidores de exchanges bloquean solicitudes que parezcan ataques de denegación de servicio. No establezcas el `POLLING_INTERVAL` por debajo de 3 segundos a menos que utilices proxies rotativos o múltiples IPs.
@@ -99,3 +171,5 @@ El script comenzará a ejecutarse en segundo plano e imprimirá los registros de
     Para minimizar el tiempo de recepción de la red (ping), despliega este script en una VPS cercana a los servidores de trading de Binance/Bybit. **AWS Frankfurt (eu-central-1)** o servidores en Europa Occidental son ideales.
 3.  **Transición hacia el Arbitraje Automatizado:**
     Puedes extender la función `send_notification` dentro de `monitor.py` para llamar directamente a la API de tu exchange secundario favorito (mediante la librería `CCXT`) y colocar una orden de mercado de compra inmediatamente al detectar la señal de listado.
+
+</details>
